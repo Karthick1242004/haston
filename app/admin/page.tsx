@@ -37,10 +37,11 @@ import ReturnsManager from "@/components/admin/returns-manager";
 import { Order } from "@/types/order";
 import { ProductColor, Product, ProductCategory } from "@/types/product";
 import {
-  CATEGORIES,
   isValidCategoryCombo,
   getCategoryDisplayName,
 } from "@/lib/categories";
+import { useCategories } from "@/hooks/use-categories";
+import CategoriesManager from "@/components/admin/categories-manager";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -77,6 +78,7 @@ import {
   X,
   Tag,
   RotateCcw,
+  Layers,
 } from "lucide-react";
 import { GenerateInvoiceButton } from "@/components/generate-invoice-button";
 import { ProductCardSkeleton, OrderCardSkeleton, StatCardSkeleton, ListRowSkeleton, SkeletonRegion } from "@/components/ui/skeletons";
@@ -125,6 +127,7 @@ export default function AdminPage() {
   const [discountPercentage, setDiscountPercentage] = useState("");
 
   // Category states
+  const { categories: CATEGORIES } = useCategories({ admin: true });
   const [mainCategory, setMainCategory] = useState("none");
   const [subCategory, setSubCategory] = useState("none");
 
@@ -159,7 +162,7 @@ export default function AdminPage() {
 
   // Order management state
   const [currentView, setCurrentView] = useState<
-    "products" | "orders" | "returns" | "hero" | "admins" | "banners" | "coupons"
+    "products" | "orders" | "returns" | "hero" | "admins" | "banners" | "coupons" | "categories"
   >("products");
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderStats, setOrderStats] = useState<any>({});
@@ -820,12 +823,12 @@ export default function AdminPage() {
             value={currentView}
             onValueChange={(value) =>
               setCurrentView(
-                value as "products" | "orders" | "returns" | "hero" | "admins" | "banners" | "coupons"
+                value as "products" | "orders" | "returns" | "hero" | "admins" | "banners" | "coupons" | "categories"
               )
             }
             className="space-y-6"
           >
-            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 lg:w-[1050px] h-auto">
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 lg:w-[1200px] h-auto">
               <TabsTrigger value="products" className="flex items-center gap-2">
                 <Package className="w-4 h-4" />
                 Products
@@ -853,6 +856,10 @@ export default function AdminPage() {
               <TabsTrigger value="coupons" className="flex items-center gap-2">
                 <Tag className="w-4 h-4" />
                 Coupons
+              </TabsTrigger>
+              <TabsTrigger value="categories" className="flex items-center gap-2">
+                <Layers className="w-4 h-4" />
+                Categories
               </TabsTrigger>
             </TabsList>
 
@@ -1580,9 +1587,9 @@ export default function AdminPage() {
                         <div className="bg-blue-50 p-3 rounded-lg">
                           <p className="text-sm text-blue-900">
                             <span className="font-medium">Category:</span>{" "}
-                            {getCategoryDisplayName(mainCategory, subCategory)}
+                            {getCategoryDisplayName(mainCategory, subCategory, CATEGORIES)}
                           </p>
-                          {!isValidCategoryCombo(mainCategory, subCategory) && (
+                          {!isValidCategoryCombo(mainCategory, subCategory, CATEGORIES) && (
                             <p className="text-xs text-red-600 mt-1">
                               ⚠️ Invalid category combination
                             </p>
@@ -3286,6 +3293,10 @@ export default function AdminPage() {
 
             <TabsContent value="coupons" className="space-y-6">
               <CouponManager />
+            </TabsContent>
+
+            <TabsContent value="categories" className="space-y-6">
+              <CategoriesManager />
             </TabsContent>
           </Tabs>
         </div>

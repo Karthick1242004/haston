@@ -15,7 +15,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useProductStore } from "@/stores/product-store";
 import { useSession } from "next-auth/react";
 import type { Product, ProductColor, ProductCategory } from "@/types/product";
-import { CATEGORIES, getCategoryDisplayName } from "@/lib/categories";
+import { getCategoryDisplayName } from "@/lib/categories";
+import { useCategories } from "@/hooks/use-categories";
 import { ProductCardSkeleton, SkeletonRegion } from "@/components/ui/skeletons";
 
 // Default color fallback for products without colors
@@ -24,6 +25,7 @@ const getDefaultColors = (): ProductColor[] => [
 ];
 
 export default function PopularProducts() {
+  const { categories: CATEGORIES } = useCategories();
   const [products, setProducts] = useState<Product[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
@@ -456,7 +458,7 @@ export default function PopularProducts() {
             {selectedCategory !== "all" && (
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge variant="outline" className="text-sm">
-                  {getCategoryDisplayName(selectedCategory, selectedSubcategory !== "all" ? selectedSubcategory : undefined)}
+                  {getCategoryDisplayName(selectedCategory, selectedSubcategory !== "all" ? selectedSubcategory : undefined, CATEGORIES)}
                 </Badge>
                 {!productsLoading && (
                   <span className="text-sm text-gray-600">

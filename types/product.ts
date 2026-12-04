@@ -19,6 +19,8 @@ export interface SubcategoryFilter {
   id: string
   name: string
   value: string
+  /** Cloudinary URL of this subcategory's size chart; the site-wide chart is used when absent. */
+  sizeChart?: string
 }
 
 export interface Review {

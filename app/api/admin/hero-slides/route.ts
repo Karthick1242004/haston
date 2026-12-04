@@ -7,6 +7,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { v2 as cloudinary } from 'cloudinary'
 import { revalidatePath, revalidateTag } from 'next/cache'
+import { enforceRateLimits, IMAGE_UPLOAD_LIMITS } from '@/lib/rate-limit'
 
 // Configure Cloudinary
 cloudinary.config({
@@ -86,6 +87,9 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.email || !(await isAdminEmail(session.user.email))) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
     }
+
+    const limited = await enforceRateLimits(request, IMAGE_UPLOAD_LIMITS, session.user.id)
+    if (limited) return limited
 
     const formData = await request.formData()
     const mainText = formData.get('mainText') as string
@@ -181,6 +185,8 @@ export async function PUT(request: NextRequest) {
 
     // If new image is uploaded, handle image replacement
     if (isUploadedFile(rawImage) && rawImage.size > 0) {
+      const uploadLimited = await enforceRateLimits(request, IMAGE_UPLOAD_LIMITS, session.user.id)
+      if (uploadLimited) return uploadLimited
       const imageFile = assertValidImage(rawImage)
       // Delete old image from Cloudinary
       if (currentImageUrl) {

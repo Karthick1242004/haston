@@ -31,7 +31,7 @@ const allura = Allura({
 })
 
 export const metadata: Metadata = {
-  title: "Hex & Hue - Summer Collection 2025",
+  title: "Hex & Hue",
   description: "Premium men's fashion with effortless style and timeless elegance",
     generator: 'v0.dev'
 }

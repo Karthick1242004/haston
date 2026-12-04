@@ -46,6 +46,16 @@ export const RATE_LIMITS = {
   cartWrite: { bucket: 'cart-write', limit: 120, windowSeconds: 60 },
   /** Admin writes: catches a runaway script without hindering real work. */
   adminWrite: { bucket: 'admin-write', limit: 100, windowSeconds: 60 },
+  /**
+   * Image uploads (product photos, hero slides, size charts), per admin account.
+   * Each request may carry up to 5 x 8 MB and is re-sent to Cloudinary, whose
+   * plans bill by storage and bandwidth, so uploads get their own, tighter
+   * budget than other admin writes. 30 per 10 minutes is about one listing
+   * every 20 seconds, well past how fast a person can fill in the product form.
+   */
+  imageUpload: { bucket: 'image-upload', limit: 30, windowSeconds: 600 },
+  /** Daily ceiling on the same uploads: a busy catalogue day, not a leaked session's bulk run. */
+  imageUploadDaily: { bucket: 'image-upload-daily', limit: 300, windowSeconds: 86400 },
 } as const satisfies Record<string, RateLimitRule>
 
 /**
@@ -129,4 +139,20 @@ export async function enforceRateLimit(
       },
     }
   )
+}
+
+/** The burst and daily upload limits together; use on every route that sends files to Cloudinary. */
+export const IMAGE_UPLOAD_LIMITS: RateLimitRule[] = [RATE_LIMITS.imageUpload, RATE_LIMITS.imageUploadDaily]
+
+/** Checks each rule in order and returns the first 429, or null when all pass. */
+export async function enforceRateLimits(
+  request: NextRequest,
+  rules: RateLimitRule[],
+  sessionId?: string | null
+): Promise<NextResponse | null> {
+  for (const rule of rules) {
+    const limited = await enforceRateLimit(request, rule, sessionId)
+    if (limited) return limited
+  }
+  return null
 }

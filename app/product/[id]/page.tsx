@@ -91,6 +91,15 @@ export default function ProductDetailPage() {
     );
   }
 
+  // The size guide shows this product's category chart when one was uploaded.
+  const sizeGuideHref =
+    product.productCategory?.main && product.productCategory?.sub
+      ? `/size-guide?${new URLSearchParams({
+          main: product.productCategory.main,
+          sub: product.productCategory.sub,
+        })}`
+      : "/size-guide";
+
   const handleAddToCart = () => {
     if (selectedSize && selectedColor) {
       // Override `image` so the cart shows the colour the shopper picked. The
@@ -577,7 +586,7 @@ export default function ProductDetailPage() {
               <div className="space-y-2 !-mt-1">
                 <div className="flex items-center mt-4 justify-between">
                   <h3 className="text-lg font-medium">Select Size</h3>
-                  <a href="/size-guide" className="text-blue-500 text-sm">
+                  <a href={sizeGuideHref} className="text-blue-500 text-sm">
                     Click to size chart
                   </a>
                 </div>
@@ -841,7 +850,7 @@ export default function ProductDetailPage() {
           <div className="space-y-3">
             <div className="flex justify-between">
               <span className="font-medium">Size</span>
-              <a href="/size-guide" className="text-blue-500 text-sm">
+              <a href={sizeGuideHref} className="text-blue-500 text-sm">
                 Click to size chart
               </a>
             </div>

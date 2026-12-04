@@ -19,7 +19,7 @@ import { useAuthCart } from "@/hooks/use-auth-cart"
 import { useWishlist } from "@/hooks/use-wishlist"
 import { useRouter } from "next/navigation"
 import type { Product, ProductCategory } from "@/types/product"
-import { CATEGORIES, getCategoryDisplayName } from "@/lib/categories"
+import { useCategories } from "@/hooks/use-categories"
 
 // Products will be fetched from backend
 import { useEffect, useState } from "react"
@@ -112,6 +112,7 @@ const colorMap: Record<string, string> = {
 
 export default function ShopPage() {
   const router = useRouter()
+  const { categories: CATEGORIES } = useCategories()
   const { addProductToCart } = useAuthCart()
   const { toggleWishlist, isInWishlist, isLoading: wishlistLoading } = useWishlist()
 

@@ -9,6 +9,8 @@ import { assertValidImages, UploadValidationError } from '@/lib/upload-validatio
 import { parseStockInput } from '@/lib/stock'
 import { revalidatePath } from 'next/cache'
 import { deleteImagesFromCloudinary, getRemovedImages } from '@/lib/cloudinary-utils'
+import { enforceRateLimit, enforceRateLimits, IMAGE_UPLOAD_LIMITS, RATE_LIMITS } from '@/lib/rate-limit'
+import { categoryComboExists } from '@/lib/categories-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -66,6 +68,9 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
   try {
     const session = await getServerSession(authOptions)
     if (!await isAdminEmail(session?.user?.email)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    const writeLimited = await enforceRateLimit(request, RATE_LIMITS.adminWrite, session!.user.id)
+    if (writeLimited) return writeLimited
 
     if (!ObjectId.isValid(params.id)) {
       return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 })
@@ -181,6 +186,9 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 
     // Handle product category update
     if (mainCategory && subCategory && mainCategory !== 'none' && subCategory !== 'none') {
+      if (!(await categoryComboExists(mainCategory, subCategory))) {
+        return NextResponse.json({ error: 'That category no longer exists. Please pick another.' }, { status: 400 })
+      }
       updateDoc.productCategory = {
         main: mainCategory,
         sub: subCategory
@@ -200,6 +208,10 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 
     const imageFiles = assertValidImages(form.getAll('images'))
     if (imageFiles.length) {
+      // Only edits that add photos spend the upload budget; text-only edits do not.
+      const uploadLimited = await enforceRateLimits(request, IMAGE_UPLOAD_LIMITS, session!.user.id)
+      if (uploadLimited) return uploadLimited
+
       const urls: string[] = []
       for (const f of imageFiles) {
         const buf = Buffer.from(await f.arrayBuffer())

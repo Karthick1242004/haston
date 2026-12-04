@@ -7,6 +7,8 @@ import { isAdminEmail } from '@/lib/isAdmin'
 import { assertValidImages, UploadValidationError } from '@/lib/upload-validation'
 import { parseStockInput } from '@/lib/stock'
 import { revalidatePath } from 'next/cache'
+import { enforceRateLimits, IMAGE_UPLOAD_LIMITS } from '@/lib/rate-limit'
+import { categoryComboExists } from '@/lib/categories-server'
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -17,6 +19,10 @@ export async function POST(request: NextRequest) {
     if (!await isAdminEmail(session?.user?.email)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+
+    // Every create carries images, so the upload budget applies before the body is read.
+    const limited = await enforceRateLimits(request, IMAGE_UPLOAD_LIMITS, session!.user.id)
+    if (limited) return limited
 
     const form = await request.formData()
     const name = form.get('name') as string | null
@@ -40,6 +46,10 @@ export async function POST(request: NextRequest) {
     }
 
     const imageFiles = assertValidImages(rawImages)
+
+    if (mainCategory && subCategory && !(await categoryComboExists(mainCategory, subCategory))) {
+      return NextResponse.json({ error: 'That category no longer exists. Please pick another.' }, { status: 400 })
+    }
 
     // Parse optional form data
     let colors = ['Default']

@@ -2,21 +2,49 @@
 
 import { motion } from "framer-motion"
 import Image from "next/image"
+import { Suspense } from "react"
 import { ChevronLeft, Ruler, Download } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import Header from "@/components/header"
 import Footer from "@/components/footer"
 import PageTransition from "@/components/page-transition"
+import { useCategories } from "@/hooks/use-categories"
 
+const DEFAULT_CHART = "/hexhue-size-chart.jpg"
+
+// useSearchParams needs a Suspense boundary, or Next bails the whole page out
+// of static rendering at build time.
 export default function SizeGuidePage() {
+  return (
+    <Suspense>
+      <SizeGuide />
+    </Suspense>
+  )
+}
+
+function SizeGuide() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const { categories, isLoading } = useCategories()
+
+  // Product pages link here with ?main=&sub=. A subcategory with its own
+  // uploaded chart shows that chart; anything else shows the site-wide one.
+  const mainParam = searchParams.get("main")
+  const subParam = searchParams.get("sub")
+  const mainCat = categories.find((c) => c.value === mainParam)
+  const subCat = mainCat?.subcategories?.find((s) => s.value === subParam)
+  const categoryChart = subCat?.sizeChart
+  const waitingForCategory = Boolean(mainParam && subParam && isLoading)
+  const chartTitle = categoryChart ? `${mainCat!.name} ${subCat!.name} Size Chart` : "Clothing Size Chart"
 
   const handleDownload = () => {
     const link = document.createElement('a')
-    link.href = '/hexhue-size-chart.jpg'
-    link.download = 'hexhue-size-chart.jpg'
+    // Cloudinary serves a file as a download when fl_attachment is in the URL;
+    // the download attribute alone is ignored for another origin.
+    link.href = categoryChart ? categoryChart.replace("/upload/", "/upload/fl_attachment/") : DEFAULT_CHART
+    link.download = categoryChart ? `${mainParam}-${subParam}-size-chart` : 'hexhue-size-chart.jpg'
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -77,7 +105,7 @@ export default function SizeGuidePage() {
                 <CardHeader className="bg-white border-b border-gray-100">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <CardTitle className="text-2xl font-bold text-blue-950">
-                      Clothing Size Chart
+                      {chartTitle}
                     </CardTitle>
                     <Button
                       onClick={handleDownload}
@@ -96,9 +124,26 @@ export default function SizeGuidePage() {
                     letterbox, and the card's overflow-hidden rounds the bottom
                     corners. */}
                 <CardContent className="p-0">
+                  {waitingForCategory ? (
+                    <div className="w-full aspect-[1068/779] bg-gray-100 animate-pulse" aria-label="Loading size chart" />
+                  ) : categoryChart ? (
+                    // An uploaded chart's proportions are unknown ahead of
+                    // time, so it sizes itself (h-auto) instead of sitting in
+                    // the fixed frame the site-wide chart uses.
+                    <Image
+                      src={categoryChart}
+                      alt={`Hex & Hue ${mainCat!.name} ${subCat!.name} size chart`}
+                      width={1600}
+                      height={1200}
+                      className="w-full h-auto"
+                      priority
+                      sizes="(max-width: 768px) 100vw, 80vw"
+                      quality={90}
+                    />
+                  ) : (
                   <div className="relative w-full aspect-[1068/779]">
                     <Image
-                      src="/hexhue-size-chart.jpg"
+                      src={DEFAULT_CHART}
                       alt="Hex & Hue size chart: regular fit, chest, length and shoulder measurements in inches for sizes S to XXL"
                       fill
                       className="object-contain"
@@ -107,6 +152,7 @@ export default function SizeGuidePage() {
                       quality={90}
                     />
                   </div>
+                  )}
                 </CardContent>
               </Card>
             </motion.div>
