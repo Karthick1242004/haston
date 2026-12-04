@@ -18,11 +18,13 @@ export default function Loader() {
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
         >
+          {/* The light logo, the brand's registered mark. Transparent PNG, so
+              no white box shows on the grey backdrop. */}
           <Image
-            src="/newlogomain2.jpg"
+            src="/trans-logo-new.png"
             alt="HEX & HUE"
             width={250}
-            height={130}
+            height={126}
             className="object-contain"
             priority
           />
